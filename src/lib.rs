@@ -6,6 +6,7 @@ pub mod csv;
 pub mod diagnostic;
 pub mod draw_object;
 pub mod engine;
+pub mod highlight;
 pub mod input;
 pub mod study;
 pub mod timeframe;
@@ -19,6 +20,7 @@ pub use engine::{
     CompileOptions, CompiledScript, DataContext, Language, LoadedData, ScriptEngine, SeriesRequest,
     StudyLibrary,
 };
+pub use highlight::{HighlightClass, HighlightSpan};
 pub use input::{InputDecl, InputKind, InputValue, InputValues};
 pub use study::{
     Bubble, Cloud, CurveStyle, FontSize, Label, LabelLocation, Pane, Plot, PlotStyle, StudyOutput,
