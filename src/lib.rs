@@ -2,10 +2,24 @@
 
 pub mod bar;
 pub mod color;
+pub mod csv;
 pub mod diagnostic;
+pub mod engine;
+pub mod input;
+pub mod study;
 pub mod timeframe;
 
 pub use bar::{Bar, BarSeries};
 pub use color::Color;
+pub use csv::{read_bars_csv, write_bars_csv};
 pub use diagnostic::{Diagnostic, DiagnosticCode, LineIndex, Severity, Span};
+pub use engine::{
+    CompileOptions, CompiledScript, DataContext, Language, ScriptEngine, SeriesRequest,
+    StudyLibrary,
+};
+pub use input::{InputDecl, InputKind, InputValue, InputValues};
+pub use study::{
+    Bubble, Cloud, CurveStyle, FontSize, Label, LabelLocation, Pane, Plot, PlotStyle, StudyOutput,
+    VerticalLine,
+};
 pub use timeframe::{ParseTimeFrameError, TimeFrame};

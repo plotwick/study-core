@@ -1,0 +1,150 @@
+//! The output of a study. The chart draws it.
+
+use crate::color::Color;
+
+/// How the chart draws the values of a plot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PlotStyle {
+    #[default]
+    Line,
+    Histogram,
+    SquaredHistogram,
+    Points,
+    Squares,
+    Triangles,
+    Dashes,
+    Horizontal,
+    ArrowUp,
+    ArrowDown,
+    BooleanPoints,
+    BooleanArrowUp,
+    BooleanArrowDown,
+    BooleanWedgeUp,
+    BooleanWedgeDown,
+    LineVsPoints,
+    LineVsSquares,
+    LineVsTriangles,
+    ValuesAbove,
+    ValuesBelow,
+}
+
+/// The dash pattern of a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CurveStyle {
+    #[default]
+    Firm,
+    LongDash,
+    MediumDash,
+    ShortDash,
+    Points,
+}
+
+/// The part of the chart that shows a study.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Pane {
+    /// On the price bars.
+    #[default]
+    Upper,
+    /// In its own pane below the price bars.
+    Lower,
+    /// On the volume bars.
+    Volume,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LabelLocation {
+    #[default]
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FontSize {
+    #[default]
+    Small,
+    Medium,
+    Large,
+}
+
+/// One line of a study.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Plot {
+    pub name: String,
+    /// One value for each bar. NaN means no value.
+    pub values: Vec<f64>,
+    pub style: PlotStyle,
+    pub curve: CurveStyle,
+    /// From 1 to 5.
+    pub line_weight: u8,
+    pub color: Color,
+    /// Empty if the plot has no per-bar colors. If not, one entry for each bar, and `None` means
+    /// `color`.
+    pub bar_colors: Vec<Option<Color>>,
+    pub hidden: bool,
+    pub hide_title: bool,
+    pub hide_bubble: bool,
+}
+
+/// The filled area between two lines.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cloud {
+    pub upper: Vec<f64>,
+    pub lower: Vec<f64>,
+    /// The color where `upper` is more than `lower`.
+    pub color_above: Color,
+    /// The color where `upper` is less than `lower`.
+    pub color_below: Color,
+    pub border: bool,
+}
+
+/// A text box in a corner of the chart.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Label {
+    pub text: String,
+    pub color: Color,
+    pub location: LabelLocation,
+    pub size: FontSize,
+}
+
+/// A text bubble at a bar and a price.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Bubble {
+    pub bar: usize,
+    pub price: f64,
+    pub text: String,
+    pub color: Color,
+    /// True if the bubble is above the price.
+    pub up: bool,
+}
+
+/// A vertical line at a bar.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VerticalLine {
+    pub bar: usize,
+    pub text: String,
+    pub color: Color,
+    pub curve: CurveStyle,
+}
+
+/// All that a study gives to the chart.
+///
+/// Make it from `StudyOutput::default()` and then set the fields, because later versions add
+/// fields.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct StudyOutput {
+    pub name: String,
+    pub pane: Pane,
+    pub plots: Vec<Plot>,
+    pub clouds: Vec<Cloud>,
+    pub labels: Vec<Label>,
+    pub bubbles: Vec<Bubble>,
+    pub vertical_lines: Vec<VerticalLine>,
+    /// The color of each price bar. Empty if the study does not color the price bars.
+    pub price_colors: Vec<Option<Color>>,
+    /// The background color at each bar. Empty if the study does not color the background.
+    pub background_colors: Vec<Option<Color>>,
+    /// True if the study hides the price bars.
+    pub hide_price: bool,
+}
