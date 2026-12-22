@@ -101,7 +101,7 @@ fn parse_bar(line: &str) -> Result<Bar, String> {
 ///
 /// A change of the clock makes one day 23 hours long, and a holiday makes one week shorter, so
 /// the limits between the time frames are not exact.
-fn detect_timeframe(bars: &[Bar]) -> TimeFrame {
+pub fn detect_timeframe(bars: &[Bar]) -> TimeFrame {
     let steps = bars.windows(2).map(|pair| pair[1].time - pair[0].time);
     match steps.min() {
         None => TimeFrame::Day,

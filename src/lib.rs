@@ -11,7 +11,7 @@ pub mod timeframe;
 
 pub use bar::{Bar, BarSeries};
 pub use color::Color;
-pub use csv::{read_bars_csv, write_bars_csv};
+pub use csv::{detect_timeframe, read_bars_csv, write_bars_csv};
 pub use diagnostic::{Diagnostic, DiagnosticCode, LineIndex, Severity, Span};
 pub use engine::{
     CompileOptions, CompiledScript, DataContext, Language, LoadedData, ScriptEngine, SeriesRequest,
