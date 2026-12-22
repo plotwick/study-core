@@ -1,6 +1,7 @@
 //! The output of a study. The chart draws it.
 
 use crate::color::Color;
+use crate::draw_object::DrawObject;
 
 /// How the chart draws the values of a plot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -141,6 +142,8 @@ pub struct StudyOutput {
     pub labels: Vec<Label>,
     pub bubbles: Vec<Bubble>,
     pub vertical_lines: Vec<VerticalLine>,
+    /// In paint order.
+    pub objects: Vec<DrawObject>,
     /// The color of each price bar. Empty if the study does not color the price bars.
     pub price_colors: Vec<Option<Color>>,
     /// The background color at each bar. Empty if the study does not color the background.

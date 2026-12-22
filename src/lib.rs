@@ -4,6 +4,7 @@ pub mod bar;
 pub mod color;
 pub mod csv;
 pub mod diagnostic;
+pub mod draw_object;
 pub mod engine;
 pub mod input;
 pub mod study;
@@ -13,6 +14,7 @@ pub use bar::{Bar, BarSeries};
 pub use color::Color;
 pub use csv::{detect_timeframe, read_bars_csv, write_bars_csv};
 pub use diagnostic::{Diagnostic, DiagnosticCode, LineIndex, Severity, Span};
+pub use draw_object::{DrawObject, Extend, LabelStyle, XCoord, YLoc};
 pub use engine::{
     CompileOptions, CompiledScript, DataContext, Language, LoadedData, ScriptEngine, SeriesRequest,
     StudyLibrary,
