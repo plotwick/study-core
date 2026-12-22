@@ -1,4 +1,4 @@
-//! Shared types for all Barscope crates. This crate has no dependencies.
+//! Shared types for all Barscope crates. The only dependencies are for the calendar.
 
 pub mod bar;
 pub mod color;
@@ -8,6 +8,7 @@ pub mod draw_object;
 pub mod engine;
 pub mod highlight;
 pub mod input;
+pub mod session;
 pub mod study;
 pub mod timeframe;
 
