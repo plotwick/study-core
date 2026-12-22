@@ -1,5 +1,7 @@
 //! The interface between the script languages and their hosts.
 
+use std::sync::Arc;
+
 use crate::bar::BarSeries;
 use crate::diagnostic::Diagnostic;
 use crate::input::{InputDecl, InputValues};
@@ -21,6 +23,36 @@ pub trait DataContext {
     fn series(&self, req: &SeriesRequest) -> Option<&BarSeries>;
     /// The smallest price step of the chart symbol.
     fn tick_size(&self) -> f64;
+}
+
+/// The market data for one run of a script, after the host loaded all of it.
+#[derive(Debug, Clone)]
+pub struct LoadedData {
+    primary: Arc<BarSeries>,
+    others: Vec<(SeriesRequest, BarSeries)>,
+}
+
+impl LoadedData {
+    /// `others` has the bars for each request that the host can supply.
+    pub fn new(primary: Arc<BarSeries>, others: Vec<(SeriesRequest, BarSeries)>) -> Self {
+        Self { primary, others }
+    }
+}
+
+impl DataContext for LoadedData {
+    fn primary(&self) -> &BarSeries {
+        &self.primary
+    }
+
+    fn series(&self, req: &SeriesRequest) -> Option<&BarSeries> {
+        let mut others = self.others.iter();
+        let (_, series) = others.find(|(request, _)| request == req)?;
+        Some(series)
+    }
+
+    fn tick_size(&self) -> f64 {
+        0.01
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
