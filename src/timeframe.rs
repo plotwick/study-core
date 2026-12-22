@@ -13,6 +13,20 @@ pub enum TimeFrame {
     Month,
 }
 
+impl TimeFrame {
+    /// The usual length in minutes, for comparisons. `Min(60)` is equal to `Hour(1)`.
+    pub fn minutes(self) -> u32 {
+        const DAY: u32 = 24 * 60;
+        match self {
+            Self::Min(count) => count,
+            Self::Hour(count) => count.saturating_mul(60),
+            Self::Day => DAY,
+            Self::Week => 7 * DAY,
+            Self::Month => 30 * DAY,
+        }
+    }
+}
+
 /// The text is not a valid time frame.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParseTimeFrameError {
@@ -102,6 +116,21 @@ mod tests {
     fn any_positive_minute_or_hour_count_is_valid() {
         assert_eq!("2m".parse(), Ok(TimeFrame::Min(2)));
         assert_eq!("2h".parse(), Ok(TimeFrame::Hour(2)));
+    }
+
+    #[test]
+    fn equal_lengths_have_equal_minutes() {
+        assert_eq!(TimeFrame::Min(60).minutes(), TimeFrame::Hour(1).minutes());
+        assert_eq!(TimeFrame::Hour(24).minutes(), TimeFrame::Day.minutes());
+        assert_eq!(TimeFrame::Hour(u32::MAX).minutes(), u32::MAX);
+        let order = [
+            TimeFrame::Min(5),
+            TimeFrame::Hour(4),
+            TimeFrame::Day,
+            TimeFrame::Week,
+            TimeFrame::Month,
+        ];
+        assert!(order.is_sorted_by_key(|timeframe| timeframe.minutes()));
     }
 
     #[test]
