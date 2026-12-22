@@ -8,6 +8,7 @@ pub mod draw_object;
 pub mod engine;
 pub mod highlight;
 pub mod input;
+pub mod market;
 pub mod session;
 pub mod study;
 pub mod timeframe;
@@ -23,6 +24,7 @@ pub use engine::{
 };
 pub use highlight::{HighlightClass, HighlightSpan};
 pub use input::{InputDecl, InputKind, InputValue, InputValues};
+pub use market::{BookLevel, BookMaker, OrderBook, Quote, Trade};
 pub use study::{
     Bubble, Cloud, CurveStyle, FontSize, Label, LabelLocation, Pane, Plot, PlotStyle, StudyOutput,
     VerticalLine,
