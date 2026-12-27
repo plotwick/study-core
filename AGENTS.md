@@ -5,7 +5,7 @@ The shared types of the script engines and their hosts. See [README.md](README.m
 ## Rules
 
 1. Do not add a dependency on Plotwick or on an interpreter.
-2. A change to a public type can break thinkscript, pinescript, and plotwick. Run the tests of all of them.
+2. A change to a public type can break ts-script, pn-script, and plotwick. Run the tests of all of them.
 
 ## Checks
 
