@@ -46,6 +46,14 @@ pub struct Diagnostic {
 }
 
 impl Diagnostic {
+    /// A valid script can contain a feature the host does not provide.
+    pub fn unsupported_warning(feature: &str, span: Span, source: &str, lines: &LineIndex) -> Self {
+        let message = format!("{feature} is not supported and has no effect");
+        let mut note = Self::error(DiagnosticCode::Unsupported, message, span, source, lines);
+        note.severity = Severity::Warning;
+        note
+    }
+
     /// Makes an error at `span`. `lines` must come from the same `source`.
     pub fn error(
         code: DiagnosticCode,

@@ -15,6 +15,14 @@ pub struct SeriesRequest {
     pub timeframe: Option<TimeFrame>,
 }
 
+/// State of the newest bar. Each tick of the same candle has a distinct sequence number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LiveBar {
+    pub sequence: u64,
+    pub first: bool,
+    pub confirmed: bool,
+}
+
 /// The market data for one run of a script.
 pub trait DataContext {
     /// The bars of the chart.
@@ -23,19 +31,61 @@ pub trait DataContext {
     fn series(&self, req: &SeriesRequest) -> Option<&BarSeries>;
     /// The smallest price step of the chart symbol.
     fn tick_size(&self) -> f64;
+    /// Price increment for a secondary symbol, when known.
+    fn series_tick_size(&self, _series: &BarSeries) -> f64 {
+        self.tick_size()
+    }
+    /// IANA exchange time zone of the given series.
+    fn exchange_zone(&self, _series: &BarSeries) -> &str {
+        "America/New_York"
+    }
+    /// Historical batches have no live update.
+    fn live_bar(&self) -> Option<LiveBar> {
+        None
+    }
 }
 
 /// The market data for one run of a script, after the host loaded all of it.
 #[derive(Debug, Clone)]
 pub struct LoadedData {
     primary: Arc<BarSeries>,
+    live: Option<LiveBar>,
+    instruments: std::collections::HashMap<String, (f64, String)>,
     others: Vec<(SeriesRequest, BarSeries)>,
 }
 
 impl LoadedData {
     /// `others` has the bars for each request that the host can supply.
     pub fn new(primary: Arc<BarSeries>, others: Vec<(SeriesRequest, BarSeries)>) -> Self {
-        Self { primary, others }
+        Self {
+            primary,
+            others,
+            live: None,
+            instruments: Default::default(),
+        }
+    }
+
+    pub fn with_live_bar(mut self, live: Option<LiveBar>) -> Self {
+        self.live = live;
+        self
+    }
+
+    /// Register a price increment and an IANA zone without changing the bar data.
+    pub fn set_instrument(
+        &mut self,
+        symbol: &str,
+        tick: f64,
+        zone: &str,
+    ) -> Result<(), &'static str> {
+        if !tick.is_finite() || tick <= 0.0 {
+            return Err("the price increment must be positive");
+        }
+        if zone.is_empty() {
+            return Err("the exchange time zone is empty");
+        }
+        self.instruments
+            .insert(symbol.to_ascii_uppercase(), (tick, zone.to_owned()));
+        Ok(())
     }
 }
 
@@ -51,7 +101,20 @@ impl DataContext for LoadedData {
     }
 
     fn tick_size(&self) -> f64 {
-        0.01
+        self.series_tick_size(&self.primary)
+    }
+    fn series_tick_size(&self, series: &BarSeries) -> f64 {
+        self.instruments
+            .get(&series.symbol.to_ascii_uppercase())
+            .map_or(0.01, |(tick, _)| *tick)
+    }
+    fn exchange_zone(&self, series: &BarSeries) -> &str {
+        self.instruments
+            .get(&series.symbol.to_ascii_uppercase())
+            .map_or("America/New_York", |(_, zone)| zone)
+    }
+    fn live_bar(&self) -> Option<LiveBar> {
+        self.live
     }
 }
 
@@ -85,12 +148,29 @@ pub trait ScriptEngine {
 
 /// A script that is ready to run on any bars.
 pub trait CompiledScript: Send {
+    /// Nonfatal limitations, with their positions in the source.
+    fn warnings(&self) -> &[Diagnostic] {
+        &[]
+    }
+    /// A runner lives on the host's study thread. Create one per chart and input set.
+    fn start_live(&self) -> Option<Box<dyn LiveScript>> {
+        None
+    }
     fn inputs(&self) -> &[InputDecl];
     /// The bars that the host must load before `run`, other than the bars of the chart.
     fn data_requests(&self, inputs: &InputValues) -> Vec<SeriesRequest>;
     fn run(
         &self,
         ctx: &dyn DataContext,
+        inputs: &InputValues,
+    ) -> Result<StudyOutput, Vec<Diagnostic>>;
+}
+
+/// A persistent evaluator for successive updates of a chart.
+pub trait LiveScript {
+    fn update(
+        &mut self,
+        data: &dyn DataContext,
         inputs: &InputValues,
     ) -> Result<StudyOutput, Vec<Diagnostic>>;
 }

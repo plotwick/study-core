@@ -18,13 +18,13 @@ pub use csv::{detect_timeframe, read_bars_csv, write_bars_csv};
 pub use diagnostic::{Diagnostic, DiagnosticCode, LineIndex, Severity, Span};
 pub use draw_object::{DrawObject, Extend, LabelStyle, XCoord, YLoc};
 pub use engine::{
-    CompileOptions, CompiledScript, DataContext, Language, LoadedData, ScriptEngine, SeriesRequest,
-    StudyLibrary,
+    CompileOptions, CompiledScript, DataContext, Language, LiveBar, LiveScript, LoadedData,
+    ScriptEngine, SeriesRequest, StudyLibrary,
 };
 pub use highlight::{HighlightClass, HighlightSpan};
 pub use input::{InputDecl, InputKind, InputValue, InputValues};
 pub use study::{
-    Bubble, Cloud, CurveStyle, FontSize, Label, LabelLocation, Pane, Plot, PlotStyle, StudyOutput,
-    VerticalLine,
+    Bubble, Candle, CandleSeries, Cloud, CurveStyle, FontSize, Label, LabelLocation, Pane, Plot,
+    PlotStyle, StudyOutput, Table, TableCell, VerticalLine,
 };
 pub use timeframe::{ParseTimeFrameError, TimeFrame};
