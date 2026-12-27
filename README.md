@@ -6,4 +6,10 @@ Use `LoadedData::set_instrument` to set the price increment and IANA exchange zo
 
 `CompiledScript::warnings` returns nonfatal diagnostics. `start_live` optionally creates a runner that retains state between updates on the study thread. Send historical batches through `run`. The host renders custom bars and anchored tables from `StudyOutput`.
 
+## Live alerts
+
+Check `CompiledScript::has_alerts()` to find studies that need every update. Supply a new `LiveBar.sequence` for each primary feed update. Run a stateful script with its live runner. For a script without a runner, call `run` with the same live data.
+
+Read `StudyOutput::alerts` only after a successful live update. Keep one `AlertTracker` per study instance. Pass each candidate to `accept` with the newest bar's timestamp and the update. Deliver the accepted events once. A redraw, a correction to an old bar or a new set of historical bars must never replay the events. Drop the tracker on a change to the script or its inputs.
+
 To add a language, implement `ScriptEngine`. To supply bars to a script, implement `DataContext`, or use `LoadedData`.

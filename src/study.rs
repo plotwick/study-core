@@ -207,6 +207,8 @@ pub struct TableCell {
 pub struct StudyOutput {
     pub name: String,
     pub pane: Pane,
+    /// Candidates for this update only. Historical runs always leave this empty.
+    pub alerts: Vec<crate::Alert>,
     pub plots: Vec<Plot>,
     pub candles: Vec<CandleSeries>,
     pub tables: Vec<Table>,

@@ -148,6 +148,10 @@ pub trait ScriptEngine {
 
 /// A script that is ready to run on any bars.
 pub trait CompiledScript: Send {
+    /// A host must evaluate every live update for an alerting script.
+    fn has_alerts(&self) -> bool {
+        false
+    }
     /// Nonfatal limitations, with their positions in the source.
     fn warnings(&self) -> &[Diagnostic] {
         &[]
