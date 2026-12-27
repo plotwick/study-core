@@ -135,7 +135,7 @@ mod tests {
 
     #[test]
     fn a_written_file_gives_the_same_bars() {
-        let name = format!("barscope-core-{}-round-trip.csv", std::process::id());
+        let name = format!("study-core-{}-round-trip.csv", std::process::id());
         let path = std::env::temp_dir().join(name);
         let series = BarSeries {
             symbol: path.file_stem().unwrap().to_str().unwrap().to_string(),
