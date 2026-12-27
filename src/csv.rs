@@ -1,7 +1,8 @@
 //! Reads and writes bars as CSV.
 //!
 //! The header is `time,open,high,low,close,volume`, `time` is UTC epoch milliseconds, and each
-//! line is one bar.
+//! line is one bar. The header can have the column `vwap` at the end. An empty value in this column
+//! means that the bar has no average price.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -10,6 +11,7 @@ use crate::bar::{Bar, BarSeries};
 use crate::timeframe::TimeFrame;
 
 const HEADER: &str = "time,open,high,low,close,volume";
+const HEADER_WITH_VWAP: &str = "time,open,high,low,close,volume,vwap";
 
 const MINUTE: i64 = 60_000;
 const HOUR: i64 = 60 * MINUTE;
@@ -34,7 +36,9 @@ pub fn read_bars_csv(path: &Path) -> Result<BarSeries, String> {
 
 /// Writes a bar file. [`read_bars_csv`] gives the same bars back.
 pub fn write_bars_csv(path: &Path, series: &BarSeries) -> Result<(), String> {
-    let mut text = format!("{HEADER}\n");
+    let has_vwap = series.bars.iter().any(|bar| bar.vwap.is_some());
+    let header = if has_vwap { HEADER_WITH_VWAP } else { HEADER };
+    let mut text = format!("{header}\n");
     for bar in &series.bars {
         write!(text, "{}", bar.time).expect("a write to a string cannot fail");
         for price in [bar.open, bar.high, bar.low, bar.close] {
@@ -43,6 +47,10 @@ pub fn write_bars_csv(path: &Path, series: &BarSeries) -> Result<(), String> {
         }
         text.push(',');
         text.push_str(&fixed(bar.volume, 0));
+        if has_vwap {
+            text.push(',');
+            text.extend(bar.vwap.map(|price| fixed(price, 2)));
+        }
         text.push('\n');
     }
     std::fs::write(path, text).map_err(|error| format!("cannot write {}: {error}", path.display()))
@@ -61,12 +69,14 @@ fn fixed(value: f64, decimals: usize) -> String {
 /// Parses the text of a bar file. An error has a 1-based line number.
 fn parse_bars(text: &str) -> Result<Vec<Bar>, (usize, String)> {
     let mut lines = text.lines();
-    if lines.next().map(str::trim_end) != Some(HEADER) {
-        return Err((1, format!("expected the header '{HEADER}'")));
-    }
+    let has_vwap = match lines.next().map(str::trim_end) {
+        Some(HEADER) => false,
+        Some(HEADER_WITH_VWAP) => true,
+        _ => return Err((1, format!("expected the header '{HEADER}'"))),
+    };
     let mut bars: Vec<Bar> = Vec::new();
     for (index, line) in lines.enumerate() {
-        let bar = parse_bar(line).map_err(|message| (index + 2, message))?;
+        let bar = parse_bar(line, has_vwap).map_err(|message| (index + 2, message))?;
         if bars.last().is_some_and(|last| last.time >= bar.time) {
             let message = "the time is not after the time of the line before".to_string();
             return Err((index + 2, message));
@@ -76,10 +86,17 @@ fn parse_bars(text: &str) -> Result<Vec<Bar>, (usize, String)> {
     Ok(bars)
 }
 
-fn parse_bar(line: &str) -> Result<Bar, String> {
+fn parse_bar(line: &str, has_vwap: bool) -> Result<Bar, String> {
     let fields: Vec<&str> = line.trim_end().split(',').collect();
-    let [time, open, high, low, close, volume] = fields[..] else {
-        return Err(format!("expected 6 fields but found {}", fields.len()));
+    let count = if has_vwap { 7 } else { 6 };
+    let (&[time, open, high, low, close, volume], true) = (
+        fields.first_chunk::<6>().unwrap_or(&[""; 6]),
+        fields.len() == count,
+    ) else {
+        return Err(format!(
+            "expected {count} fields but found {}",
+            fields.len()
+        ));
     };
     let number = |text: &str| match text.parse::<f64>() {
         Ok(value) if value.is_finite() => Ok(value),
@@ -94,6 +111,10 @@ fn parse_bar(line: &str) -> Result<Bar, String> {
         low: number(low)?,
         close: number(close)?,
         volume: number(volume)?,
+        vwap: match fields.get(6) {
+            None | Some(&"") => None,
+            Some(vwap) => Some(number(vwap)?),
+        },
     })
 }
 
@@ -130,6 +151,7 @@ mod tests {
             low: 1.00125,
             close: 1.1,
             volume: 1000.0,
+            vwap: None,
         }
     }
 
@@ -148,6 +170,30 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
         assert_eq!(read, Ok(series));
         assert!(text.contains("\n0,1.50,2.00,1.00125,1.10,1000\n"), "{text}");
+    }
+
+    #[test]
+    fn a_file_can_have_an_average_price() {
+        let name = format!("study-core-{}-vwap.csv", std::process::id());
+        let path = std::env::temp_dir().join(name);
+        let mut bars = vec![bar(0), bar(5 * MINUTE)];
+        bars[1].vwap = Some(1.255);
+        let series = BarSeries {
+            symbol: path.file_stem().unwrap().to_str().unwrap().to_string(),
+            timeframe: TimeFrame::Min(5),
+            bars,
+        };
+        write_bars_csv(&path, &series).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let read = read_bars_csv(&path);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(read, Ok(series));
+        assert!(
+            text.contains(",1000,\n") && text.ends_with(",1000,1.255\n"),
+            "{text}"
+        );
+        let error = parse_bars(&format!("{HEADER_WITH_VWAP}\n1,1,1,1,1,1")).unwrap_err();
+        assert_eq!(error, (2, "expected 7 fields but found 6".to_string()));
     }
 
     #[test]
