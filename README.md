@@ -13,3 +13,7 @@ Check `CompiledScript::has_alerts()` to find studies that need every update. Sup
 Read `StudyOutput::alerts` only after a successful live update. Keep one `AlertTracker` per study instance. Pass each candidate to `accept` with the newest bar's timestamp and the update. Deliver the accepted events once. A redraw, a correction to an old bar or a new set of historical bars must never replay the events. Drop the tracker on a change to the script or its inputs.
 
 To add a language, implement `ScriptEngine`. To supply bars to a script, implement `DataContext`, or use `LoadedData`.
+
+## License
+
+This project uses the [MIT License](LICENSE.txt).
